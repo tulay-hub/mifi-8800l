@@ -1,0 +1,6 @@
+/downloads/
+/sdk/
+/mifi/cn036-radio/dist/
+*.key
+*.ubi
+*.pass

@@ -1,0 +1,201 @@
+<div id="imei-write">
+  <style>
+    #imei-write{font:14px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;color:#203638;max-width:920px}
+    #imei-write h1{font-size:22px;margin:0 0 4px}
+    #imei-write .note{color:#506466;margin:4px 0 14px}
+    #imei-write .card{border:1px solid #cfdbdc;border-top:3px solid #8a5a1b;background:#fbfcfc;padding:14px 16px;margin:0 0 16px}
+    #imei-write dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}
+    #imei-write dt{color:#506466}
+    #imei-write dd{margin:0;font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+    #imei-write .flag{display:inline-block;padding:1px 8px;border-radius:9px;font-size:12px;font-weight:600}
+    #imei-write .flag.pend{background:#f6e7cd;color:#7a4a0c}
+    #imei-write .flag.sync{background:#dcf1e4;color:#135d44}
+    #imei-write label{display:block;margin:12px 0 2px;font-weight:600}
+    #imei-write input{box-sizing:border-box;width:100%;max-width:340px;border:1px solid #94a8ac;padding:8px;background:#fff;color:#203638;font:14px ui-monospace,Consolas,monospace}
+    #imei-write button{background:#8a5a1b;border:0;color:#fff;border-radius:5px;padding:8px 12px;margin:10px 6px 0 0;font:inherit;cursor:pointer}
+    #imei-write button:disabled{opacity:.45;cursor:default}
+    #imei-write button.alt{background:#e6efee;color:#194a44}
+    #imei-write button.danger{background:#8a301b}
+    #imei-write button.mini{padding:4px 9px;margin:0;font-size:12px}
+    #imei-write output{display:block;padding:10px 12px;background:#edf2f3;margin:12px 0 0;min-height:1.4em;border-radius:4px}
+    #imei-write output.err{color:#8a301b;background:#fff0e5}
+    #imei-write output.ok{color:#135d44;background:#e1f6ec}
+    #imei-write table{width:100%;border-collapse:collapse;margin:8px 0 0;font-size:13px}
+    #imei-write th,#imei-write td{text-align:left;padding:6px 8px;border-bottom:1px solid #dde6e7}
+    #imei-write th{color:#506466;font-weight:600}
+    #imei-write td.mono{font-family:ui-monospace,Consolas,monospace}
+    #imei-write .hint{font:12px/1.6 ui-monospace,Consolas,monospace;color:#506466;margin:14px 0 0}
+  </style>
+
+  <h1>串号写入</h1>
+  <p class="note">改写 modem 的 NV item 550（EFS <code>/nvm/num/550</code>），<strong>重启后生效</strong>。写入前自动备份原值，可随时回滚。所有写操作都需要操作口令。</p>
+
+  <div class="card">
+    <dl>
+      <dt>NV550 IMEI</dt><dd id="iw-cur">读取中…</dd>
+      <dt>NV550 原始字节</dt><dd id="iw-hex">—</dd>
+      <dt>modem 上报</dt><dd id="iw-modem">—</dd>
+      <dt>状态</dt><dd id="iw-flag">—</dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <label for="iw-new">新 IMEI（15 位，含 Luhn 校验位）</label>
+    <input id="iw-new" inputmode="numeric" maxlength="15" placeholder="861234567890123" autocomplete="off" spellcheck="false">
+    <label for="iw-pass">操作口令</label>
+    <input id="iw-pass" type="password" placeholder="写入 / 回滚 / 重启都需要" autocomplete="current-password">
+    <div>
+      <button type="button" id="iw-gen" class="alt">按前缀生成</button>
+      <button type="button" id="iw-write">写入 NV550</button>
+      <button type="button" id="iw-reboot" class="danger">立即重启</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>备份与回滚</strong>
+    <div id="iw-bak-wrap"><p class="note" id="iw-bak-empty">暂无备份</p></div>
+    <p class="hint">回滚会把选中的备份原样写回 NV550，同样需要重启生效；回滚前会再备份一次当前值。</p>
+  </div>
+
+  <output id="iw-out" aria-live="polite"></output>
+  <p class="hint">接口 /cgi/imei.cgi · 口令错误 5 次锁定 2 分钟</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  var sec = document.getElementById('imei-write');
+  if (!sec || sec.dataset.ready) return;
+  sec.dataset.ready = '1';
+
+  function el(id) { return sec.querySelector('#' + id); }
+  function out(msg, cls) {
+    var o = el('iw-out');
+    o.textContent = msg;
+    o.className = cls || '';
+  }
+  function api(q) {
+    return fetch('/cgi/imei.cgi' + q, { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) { return r.json(); });
+  }
+
+  function luhnOk(v) {
+    if (!/^\d{15}$/.test(v) || /^(\d)\1+$/.test(v)) return false;
+    var sum = 0;
+    for (var i = 0; i < 15; i++) {
+      var n = Number(v.charAt(i)) * (i % 2 ? 2 : 1);
+      sum += n > 9 ? n - 9 : n;
+    }
+    return sum % 10 === 0;
+  }
+  function checkDigit(v14) {
+    var sum = 0;
+    for (var i = 0; i < 14; i++) {
+      var n = Number(v14.charAt(i)) * (i % 2 ? 2 : 1);
+      sum += n > 9 ? n - 9 : n;
+    }
+    return String((10 - sum % 10) % 10);
+  }
+
+  function renderBackups(list) {
+    var wrap = el('iw-bak-wrap');
+    if (!list || !list.length) {
+      wrap.innerHTML = '<p class="note" id="iw-bak-empty">暂无备份</p>';
+      return;
+    }
+    var html = '<table><thead><tr><th>#</th><th>IMEI</th><th>NV550</th><th>文件</th><th></th></tr></thead><tbody>';
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i] || {};
+      html += '<tr>'
+        + '<td>' + (i + 1) + '</td>'
+        + '<td class="mono">' + String(b.imei || '') + '</td>'
+        + '<td class="mono">' + String(b.hex || '') + '</td>'
+        + '<td class="mono">' + String(b.file || '') + '</td>'
+        + '<td><button type="button" class="mini alt" data-bak="' + encodeURIComponent(String(b.file || '')) + '">回滚</button></td>'
+        + '</tr>';
+    }
+    html += '</tbody></table>';
+    wrap.innerHTML = html;
+  }
+
+  function refresh(keepMsg) {
+    api('?op=status').then(function (d) {
+      if (!d.ok) { el('iw-cur').textContent = '不可用'; return; }
+      el('iw-cur').textContent = d.imei || '—';
+      el('iw-hex').textContent = d.hex || '—';
+      el('iw-modem').textContent = d.modem || '未读到（modem 日志无 imei 记录）';
+      var flag = el('iw-flag');
+      if (d.pending) {
+        flag.innerHTML = '<span class="flag pend">已写入，待重启生效</span>';
+        el('iw-reboot').disabled = false;
+      } else {
+        flag.innerHTML = '<span class="flag sync">已与 modem 上报一致</span>';
+      }
+      renderBackups(d.backups);
+      if (!keepMsg) out('', '');
+    }).catch(function () {
+      el('iw-cur').textContent = '接口不可用';
+      out('无法连接 /cgi/imei.cgi，请确认已登录 webui', 'err');
+    });
+  }
+
+  el('iw-gen').onclick = function () {
+    var raw = el('iw-new').value.replace(/\D/g, '');
+    var head = raw.slice(0, 14);
+    if (head.length < 14) {
+      head = (head.length >= 2 ? head.slice(0, 2) : '86');
+      while (head.length < 14) head += String(Math.floor(Math.random() * 10));
+    }
+    var full = head + checkDigit(head);
+    el('iw-new').value = full;
+    out('已生成 ' + full + '（前两天为 TAC，请按用途自行确认）', '');
+  };
+
+  el('iw-write').onclick = function () {
+    var imei = el('iw-new').value.replace(/\D/g, '');
+    var pass = el('iw-pass').value;
+    if (!luhnOk(imei)) { out('IMEI 必须是 15 位且 Luhn 校验通过', 'err'); return; }
+    if (!pass) { out('请填写操作口令', 'err'); return; }
+    if (!confirm('确认把 NV550 改写为 ' + imei + ' ？\n重启后 modem 才会使用新串号。')) return;
+    el('iw-write').disabled = true;
+    out('写入中…', '');
+    api('?op=set&imei=' + imei + '&pass=' + encodeURIComponent(pass)).then(function (d) {
+      out(d.msg || (d.ok ? '完成' : '写入失败'), d.ok ? 'ok' : 'err');
+      if (d.ok) { el('iw-new').value = ''; refresh(true); }
+    }).catch(function (e) {
+      out('请求失败：' + e.message, 'err');
+    }).then(function () {
+      el('iw-write').disabled = false;
+    });
+  };
+
+  el('iw-reboot').onclick = function () {
+    var pass = el('iw-pass').value;
+    if (!pass) { out('重启需要操作口令', 'err'); return; }
+    if (!confirm('立即重启设备？网络会短暂中断。')) return;
+    out('正在重启…', '');
+    api('?op=reboot&pass=' + encodeURIComponent(pass)).then(function (d) {
+      out(d.msg || '已发送重启', d.ok ? 'ok' : 'err');
+    }).catch(function () {
+      out('重启请求失败（设备可能已断开）', 'err');
+    });
+  };
+
+  el('iw-bak-wrap').addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('button[data-bak]') : null;
+    if (!btn) return;
+    var file = decodeURIComponent(btn.getAttribute('data-bak') || '');
+    var pass = el('iw-pass').value;
+    if (!pass) { out('回滚需要操作口令', 'err'); return; }
+    if (!confirm('用备份 ' + file + ' 覆盖当前 NV550 ？\n重启后生效。')) return;
+    out('回滚中…', '');
+    api('?op=restore&which=' + encodeURIComponent(file) + '&pass=' + encodeURIComponent(pass))
+      .then(function (d) {
+        out(d.msg || (d.ok ? '完成' : '回滚失败'), d.ok ? 'ok' : 'err');
+        if (d.ok) refresh(true);
+      })
+      .catch(function (e) { out('请求失败：' + e.message, 'err'); });
+  });
+
+  refresh(false);
+})();
+</script>
