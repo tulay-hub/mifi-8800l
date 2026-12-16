@@ -14,3 +14,5 @@ x=json.load(sys.stdin)["cells"]
 assert [(c["band"],c["mhz"],c["state"]) for c in x]==[(3,20,2),(1,10,2),(41,1.4,1)]
 print("radio tests OK")'
 node tests/ui.js
+bash -n screen/compile.sh
+node tests/network-card.js

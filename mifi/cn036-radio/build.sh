@@ -22,6 +22,9 @@ LD_LIBRARY_PATH="$sdk/arm/usr/lib/x86_64-linux-gnu" "$sdk/arm/usr/bin/arm-linux-
 fakeroot -s meta -- python3 "$sdk/ubi-tools/bin/ubireader_extract_files" -k -x -o orig "$base"
 root=$(echo orig/*/rootfs)
 web=$root/opt/nvtl/webui
+SDK="$sdk" bash "$src/screen/compile.sh"
+python3 "$src/screen/patch.py" "$root/opt/nvtl/bin" .
+sh -n nvtl_devui.sh
 cp "$root/etc/radio.key" radio.key
 cp "$root/opt/nvtl/etc/webui/imei_tool.pass" imei_tool.pass
 assets="$src/../tools/webui"
@@ -32,6 +35,8 @@ cat "$assets/imei_write.app.tmpl" > "$web/apps/imei_write/app.tmpl"
 cat "$assets/imei_tool.sh" > "$root/opt/nvtl/bin/imei_tool.sh"
 cat "$assets/imei.cgi" > "$web/public/cgi/imei.cgi"
 fakeroot -i meta -s updated -- bash -eu -c '
+install -m 755 -o 0 -g 0 devuiappd home-lte nvtl_devui.sh "$1/opt/nvtl/bin/"
+install -m 644 -o 0 -g 0 NetworkCard.qml "$1/opt/nvtl/bin/"
 install -m 600 -o 0 -g 0 radio.key "$1/etc/radio.key"
 install -m 755 -o 0 -g 0 radio-backend "$2/radioctl" "$1/opt/nvtl/bin/"
 install -m 755 -o 0 -g 0 "$2/radio.cgi" "$3/public/cgi/"
@@ -45,6 +50,9 @@ for f in etc/{sudoers,radio.key} opt/nvtl/bin/{radioctl,radio-backend,int.sh} op
 fakeroot -i checkmeta -- stat -c '%u:%g %a %n' "$v"/{etc/{radio.key,sudoers},opt/nvtl/bin/{radioctl,radio-backend,int.sh},opt/nvtl/webui/public/cgi/radio.cgi}
 diff -qr --no-dereference "$root" "$v"
 fakeroot -i checkmeta -- bash "$src/tests/check-imei.sh" "$v"
+for f in home-lte devuiappd NetworkCard.qml nvtl_devui.sh; do
+ cmp "$f" "$v/opt/nvtl/bin/$f"
+done
 qemu="$sdk/emu/usr/bin/qemu-arm-static"
 test -x "$qemu"
 touch "$v/run/radio.lock"
