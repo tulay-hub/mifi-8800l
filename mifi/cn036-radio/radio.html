@@ -8,19 +8,24 @@ button{cursor:pointer}button.primary,label:has(:checked){background:#075e67;colo
 output{position:sticky;top:0;display:block;padding:10px;background:#d6f1ec;border-radius:8px;z-index:1}output.bad{background:#ffe0d6}fieldset{padding:0;margin:0;border:0;min-width:0}
 </style>
 <main><a href="/diagnostics/">← 网络诊断</a><h1>LTE 频段与载波聚合</h1>
-<output id="notice" role="status">请先输入本次构建的管理密钥。</output>
+<output id="notice" role="status">请先输入频段管理口令。</output>
 <fieldset id="panel">
-<section><input type="password" id="key" placeholder="32 位管理密钥" autocomplete="off" maxlength="32"><button class="primary" id="read">读取当前配置</button>
+<section><input type="password" id="key" placeholder="8 位口令或 32 位密钥" autocomplete="off" maxlength="32"><button class="primary" id="read">读取当前配置</button>
 <p>仅在可信本地连接下使用。更改可能中断蜂窝数据，请保持本地管理连接。</p></section>
 <section><h2>实时载波</h2><button id="live">刷新载波</button><label><input type="checkbox" id="poll">每 5 秒刷新</label>
 <p id="time">尚未查询</p><table><thead><tr><th>载波</th><th>频段</th><th>下行带宽</th><th>PCI</th><th>EARFCN</th><th>状态</th></tr></thead><tbody id="rows"></tbody></table></section>
-<section><h2>LTE 允许频段</h2><p id="summary">按基带能力加载，单选可限制到一个频段。</p><div id="bands"></div>
-<button id="all">全选</button><button id="clear">清空选择</button><button id="restore">恢复首次读取值</button><button class="primary" id="apply">应用频段</button>
-<p>全选允许基带在可管理频段内自动选择。恢复按钮只载入本页首次读取值，需再次应用。</p></section>
-<section><h2>载波聚合开关</h2><p id="global">未读取</p><button id="getGlobal">读取开关</button><button id="on">开启自动聚合</button><button id="off">关闭聚合</button></section>
+<section><h2>LTE 频段选择</h2><p id="summary">输入口令后点“读取当前配置”，加载可选频段。</p>
+<fieldset id="controls" disabled>
+<label><input type="radio" name="mode" id="single">单选</label>
+<label><input type="radio" name="mode" id="multi" checked>多选</label>
+<div id="shortcuts"></div><div id="bands"></div><p id="selection"></p>
+<button id="all">全选</button><button id="clear">清空选择</button><button id="restore">恢复本次开机初始设置</button><button class="primary" id="apply">应用频段</button>
+</fieldset>
+<p>仅本次开机有效。切换会短暂断网，选择当地没有覆盖的频段可能失去蜂窝服务。选中多个频段只限定可用范围，单选也可能出现同频段聚合。</p></section>
+<section><h2>载波聚合</h2><p id="global">可单独查询开关和实时副载波。</p><button id="getGlobal">查询聚合状态</button><button id="on" disabled>开启自动聚合</button><button id="off" disabled>关闭聚合</button></section>
 <section><h2>双载波与三载波组合</h2>
 <select id="preset"><option value="">手动输入</option></select><input id="combo" placeholder="例如 1+3 或 1+3+5" maxlength="8">
 <p id="state">候选来自社区报告。允许某个组合后，实际调度仍由网络决定。</p>
-<button id="check">查询组合</button><button id="allow">允许组合</button><button id="block">禁用组合</button>
-<p>每次只改当前组合，其他组合保持原值。聚合开关和普通频段设置独立生效。</p></section>
-</fieldset></main><script src="candidates.js"></script><script src="radio.js"></script></html>
+<button id="fill">填入频段选择区</button><button id="check">查询组合</button><button id="allow" disabled>允许组合</button><button id="block" disabled>禁用组合</button>
+<p>读取不到组合开关时可将组合中的频段填入上方选择区，确认后再应用。不能强制基站聚合。</p></section>
+</fieldset></main><script src="candidates.js"></script><script src="radio.js?v=036bands2"></script></html>

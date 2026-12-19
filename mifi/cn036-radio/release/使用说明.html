@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MiFi 8800L · CN 0.3.6 使用说明</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff4f7;color:#163146;font:16px/1.7 system-ui,'Microsoft YaHei',sans-serif}main{max-width:930px;margin:auto;background:white;padding:clamp(18px,4vw,42px)}h1{margin:0;font-size:30px}h2{font-size:21px;color:#006b68;margin:30px 0 8px;border-top:1px solid #cddce1;padding-top:15px}small{letter-spacing:1px;color:#056668}aside{background:#fff3db;border-left:4px solid #b26a09;padding:12px 16px;margin:18px 0}a{color:#005c87}code,pre{font-family:monospace;overflow-wrap:anywhere;background:#eff4f7}pre{padding:12px;white-space:pre-wrap}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;border-bottom:1px solid #d4e0e5;padding:9px 5px;overflow-wrap:anywhere}th{background:#e7f4f2}li{margin-bottom:6px}.photos{display:flex;gap:14px;flex-wrap:wrap}figure{margin:0;flex:1;min-width:190px}img{width:100%;border:1px solid #d4e0e5}figcaption{font-size:14px;color:#38536b}section,pre,figure,table{break-inside:avoid}@media print{main{padding:0}body{font-size:12px}h2{break-after:avoid}}
+</style>
+<main><small>私人开发版　/　2026-12-19　/　SDX20</small>
+<h1>MiFi 8800L · CN 0.3.6 使用说明</h1>
+<p>本包面向本项目已验证的 8800L 硬件与原有基带组合，包含中文 Web 后台、机身实时网络卡片、LTE 临时选频、载波监控和串号管理。仅提供 system 分区镜像。USB 或浏览器中可能显示 MiFi 8000，不能仅凭这个名称判断其他设备是否兼容。</p>
+<aside><b>刷写前必读</b>　首次启动会执行底包初始化脚本，涉及 NV/EFS、原厂备份迁移、无线设置重置和恢复出厂设置，可能自动重启。请先保存本机可恢复的备份，确认有恢复手段和稳定供电。之前的配置文件备份不能恢复完整 EFS。不要在此设备上重复曾触发 900e 的原始 EFS 读取操作。</aside>
+<h2>01　连接与三个默认口令</h2>
+<p>等待启动完成，在机身查看主 Wi‑Fi 名称和密码，再连接该 Wi‑Fi 或启用 USB 网络共享。默认地址为 <a href="http://192.168.1.1/">http://192.168.1.1/</a>。以下三个入口使用相同的初始值，彼此独立。</p>
+<table><tr><th>用途</th><th>入口</th><th>默认口令</th></tr>
+<tr><td>后台管理员</td><td><a href="http://192.168.1.1/">首页 → 登录</a></td><td><code>12345678</code></td></tr>
+<tr><td>串号写入操作</td><td><a href="http://192.168.1.1/imeiwrite/">串号写入 /imeiwrite/</a></td><td><code>12345678</code></td></tr>
+<tr><td>LTE 频段设置</td><td><a href="http://192.168.1.1/radio.html">网络诊断 → 管理 LTE 频段与载波聚合</a></td><td><code>12345678</code></td></tr></table>
+<p><b>主 Wi‑Fi 和访客 Wi‑Fi 仍分别随机生成密码。</b>管理员口令用于网页登录。串号页和频段页分别校验操作口令，修改管理员密码不会同步修改另外两项。串号页仅用于本机维护，检查口令时不要执行写入、回滚或重启。三个口令均为简单默认值，管理页面使用 HTTP，请仅在可信本地网络使用，勿公开转发本包。</p>
+<h2>02　屏幕修复和实时网络信息</h2>
+<div class="photos"><figure><img src="../screen/evidence/before.png" alt="原首页空白卡片"><figcaption>原屏幕 · 空白轮播页</figcaption></figure><figure><img src="../screen/evidence/f1.png" alt="电信 B3 第一次读数"><figcaption>增量实测 · −64 dBm / 29 dB</figcaption></figure><figure><img src="../screen/evidence/f2.png" alt="电信 B3 第二次读数"><figcaption>刷新后 · −68 dBm / 11 dB</figcaption></figure></div>
+<p>网络提示为空白且没有提示图标时，首页上方显示运营商、频段、制式、RSRP 和 SNR。正常告警优先显示。采集间隔 5 秒，可见页面每 3 秒刷新，数据超过 18 秒后显示占位符。运营商名根据注册网络识别，LTE CA 标签跟随状态栏，副载波是否激活请看实时载波表。截图来自此前同一屏幕补丁的实机增量验证。</p>
+<h2>03　选择频段与恢复</h2>
+<ol><li>打开 <a href="http://192.168.1.1/radio.html">/radio.html</a>，输入频段口令，点“读取当前配置”。等待允许列表加载。</li>
+<li>选择“单选”或“多选”，勾选目标频段，核对“待应用”。例如单选 B5，或选择 B1、B3、B5。按“应用频段”后确认。切换时可能短暂断网。</li>
+<li>等网络重新注册，再点“刷新载波”。读回的允许频段与当下驻留的载波是两项不同信息。网页已修正 EARFCN 1506、1650 对应 B3 以及 2452 对应 B5 的已知误报。</li>
+<li>恢复时点“恢复本次开机初始设置”，再点“应用频段”。初始值是本次开机后第一次读取的频段掩码。配置仅本次开机有效，无法联网时可在本地恢复，必要时正常重启。</li></ol>
+<p>允许多个频段不能强制基站聚合，单选 B3 也可能出现 B3+B3。查询原厂 CA 开关失败时，界面保留实时主副载波、带宽、PCI、EARFCN 和激活状态，禁用不可靠的开关写入。空闲时副载波未激活属可能情况，请在下载时观察。未承诺提高下载速度。</p>
+<h2>04　镜像校验和刷写范围</h2>
+<p>解压整个 ZIP，保留 screens 目录。唯一刷写文件为 <code>system-cn036-20261219.ubi</code>，大小 102,760,448 字节，SHA-256 如下。</p>
+<pre>5c6e5e7b227bcf93a7d3482802126939a8f174ba0fa9ec7b69b108b727dd9d23</pre>
+<p>在解压后的同级目录执行校验。Linux 使用</p><pre>sha256sum -c SHA256SUMS</pre>
+<p>Windows PowerShell 使用</p><pre>Get-FileHash .\system-cn036-20261219.ubi -Algorithm SHA256</pre>
+<p>不一致立即停止。只对已经核实的目标 8800L 操作，需已安装 fastboot、设备已在 Fastboot 模式，电池充足、USB 稳定。先列出设备，确认只有一台且确为目标设备。</p>
+<pre>fastboot devices -l</pre>
+<p>以下是本项目采用的手动操作顺序。每条命令单独执行并确认成功，擦除后必须成功写入才能正常重启。请勿刷写 modem、boot 或 EFS。刷写失败时保留 Fastboot 连接，先处理报错，不要继续重启。</p>
+<pre>fastboot erase system
+fastboot flash system system-cn036-20261219.ubi
+fastboot reboot</pre>
+<p>首次启动可能多次重连，等待正常首页、Wi‑Fi 和管理网页稳定后再操作。请勿中途断电、拔线或按 Reset。若仅看到 Qualcomm 900e，停止刷写并先排查设备状态。</p>
+<h2>05　验收和排障</h2>
+<ul><li>页面打不开时检查设备连接与网关，其他网卡若也在 192.168.1.x 网段可能产生路由冲突。旧页面要求 32 位密钥时按 Ctrl + F5 强制刷新。</li>
+<li>确认后台能登录，串号管理页能打开，频段页能读配置。若开机仍显示旧设置，请核实实际镜像和首启完成情况，勿反复恢复出厂。</li>
+<li>本次完整镜像已重新解包、核对配置并模拟首次启动 Wi‑Fi 字段替换。屏幕和临时选频曾在实机增量验证，本次整包尚未实机刷写、冷启动或登录验收。</li></ul></main></html>

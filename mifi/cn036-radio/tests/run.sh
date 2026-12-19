@@ -10,7 +10,9 @@ REQUEST_METHOD=POST CONTENT_TYPE=text/plain CONTENT_LENGTH=45 sh radio.cgi |grep
 d=$(mktemp -d)
 gcc -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/test.c -o "$d/test"
 "$d/test" | python3 -c 'import json,sys
-x=json.load(sys.stdin)["cells"]
+reply=json.load(sys.stdin)
+assert reply["configuredScc"]==2 and reply["activeScc"]==1
+x=reply["cells"]
 assert [(c["band"],c["mhz"],c["state"]) for c in x]==[(3,20,2),(1,10,2),(41,1.4,1)]
 print("radio tests OK")'
 node tests/ui.js

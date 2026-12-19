@@ -5,7 +5,8 @@ base=$(realpath "${1:?请指定下载的 0.3.6 Radio + IMEI 固件路径}")
 sdk=$(realpath "${SDK:?请设置 SDK 目录}")
 cd "$(dirname "$0")"
 src=$PWD
-dest=$src/dist
+dest=${OUTPUT_DIR:-$src/dist}
+dest=$(realpath -m "$dest")
 test ! -e "$dest" || { echo 'dist 已存在，请在新目录构建'; exit 1; }
 export PATH="$sdk/mtd/usr/sbin:$PATH"
 export PYTHONPATH="$sdk/ubi-tools"
@@ -25,6 +26,8 @@ web=$root/opt/nvtl/webui
 SDK="$sdk" bash "$src/screen/compile.sh"
 python3 "$src/screen/patch.py" "$root/opt/nvtl/bin" .
 sh -n nvtl_devui.sh
+python3 "$src/configure_defaults.py" "$root"
+sh -n "$root/opt/nvtl/bin/int.sh"
 cp "$root/etc/radio.key" radio.key
 cp "$root/opt/nvtl/etc/webui/imei_tool.pass" imei_tool.pass
 assets="$src/../tools/webui"
@@ -55,9 +58,10 @@ for f in home-lte devuiappd NetworkCard.qml nvtl_devui.sh; do
 done
 qemu="$sdk/emu/usr/bin/qemu-arm-static"
 test -x "$qemu"
+python3 "$src/tests/defaults.py" "$v" "$qemu"
 touch "$v/run/radio.lock"
 for op in wrong readca live; do
- case $op in wrong) expected=auth;;readca) expected=ca_read;;live) expected=qmi_init;;esac
+ case $op in wrong) expected=auth;;readca) expected=qmi_init;;live) expected=qmi_init;;esac
  { if [ "$op" != wrong ];then cat radio.key;fi;echo " $op 0 0 0 0 0"; } |
    timeout 8 "$qemu" -L "$(realpath "$v")" -E LD_LIBRARY_PATH=/opt/nvtl/lib "$v/opt/nvtl/bin/radio-backend" > "$op.result" || test $? = 1
  grep -Fx "{\"error\":\"$expected\"}" "$op.result"

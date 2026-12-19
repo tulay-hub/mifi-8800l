@@ -1,6 +1,8 @@
 # MiFi 8800L · CN 0.3.6 Radio + IMEI
 
-[下载 0.3.6 首页网络卡片版和开发工具](https://github.com/tulay-hub/mifi-8800l/releases/tag/v0.3.6-radio-imei) · [Radio 源码](mifi/cn036-radio) · [串号管理页面](mifi/tools/webui) · [实机验收记录](mifi/cn036-radio/release/NOTES.md)
+[下载 2026-12-19 完整固件 ZIP](https://github.com/tulay-hub/mifi-8800l/releases/tag/v0.3.6-20261219) · [发布说明](mifi/cn036-radio/release/NOTES.md) · [Radio 源码](mifi/cn036-radio) · [串号页](mifi/tools/webui)
+
+最新包包含系统镜像、中文图文和纯文本说明、实机截图及校验文件。管理员、串号写入和 Radio 管理的默认值已统一，详见包内说明。首次启动单独生成主 Wi-Fi 和访客密码。仅在可信网络使用，请勿公开包内凭据。首次启动脚本可能改写 NV/EFS、恢复出厂设置并自动重启。
 
 ## 首页实时网络卡片
 
@@ -10,16 +12,17 @@
 
 [屏幕实现与限制](mifi/cn036-radio/screen) · [QML 界面](mifi/cn036-radio/screen/NetworkCard.qml) · [QMI 采集器](mifi/cn036-radio/screen/signal.c)
 
-- **带实时卡片的完整镜像**为 [system-cn036-radio-imei-screen.ubi](https://github.com/tulay-hub/mifi-8800l/releases/download/v0.3.6-radio-imei/system-cn036-radio-imei-screen.ubi)。SHA-256 为 `435a2995c4f8595647b6e3aaf51d0f258dacafb897afe4a4dc34aec8fd7fd711`。
-- **构建输入**为同一版本的 `system-cn036-radio-imei.ubi`，不含卡片。请使用 main 分支源码。脚本对原始 devuiappd 校验后再打补丁，不能用已打补丁的镜像重复构建。
-- 实机用增量安装验证了卡片显示和刷新。完整镜像经过离线重建和解包校验，尚未整包刷入验证。已经安装卡片的设备无需重复刷机。
-- 私有附件未加密，含设备凭据，请勿转发。
+本版镜像 `system-cn036-20261219.ubi` 的 SHA-256 为 `5c6e5e7b227bcf93a7d3482802126939a8f174ba0fa9ec7b69b108b727dd9d23`。屏幕补丁及选频曾在实机增量验收，本次 ZIP 已离线检查，尚未整包刷入验证。
 
-## 已验证范围
+## 实机增量验证 · LTE 选频
 
-实机刷入后恢复 LTE CA，Radio 页面可访问，串号工具备份列表可读。实时载波查询可返回 PCI、EARFCN、带宽及激活状态。Radio 网页的频段编号仍有偏差，普通频段和全局聚合读取返回 `band_read` 和 `ca_read`。尚未验证锁频、组合写入或网速改善。首次启动可能重置设置、修改 NV/EFS 并自动重启。
+实机入口为 `/radio.html`。输入频段管理口令后选择“读取当前配置”，使用单选、多选或快捷按钮，最后点击“应用频段”。恢复时先点击“恢复本次开机初始设置”，再点击“应用频段”。初始设置指本次开机后首次成功读取的值。配置使用 NAS 本次开机有效模式。切频可能短时断网。
+
+在 8800L 上通过真实 WebKit 页面读到 27 项，实测应用 B3、重新读取和恢复原始 256 位掩码。多选已验证界面和离线逻辑。原厂 CA 配置查询失败时显示实际载波和激活状态，开关写入禁用。指定多个频段不能强制聚合，单选 B3 也可能同时激活两条 B3 载波。EARFCN 1200 至 1949 的误报 B4 已更正为 B3，2400 至 2649 的误报 B6 已更正为 B5。
 
 ## 开发与重建
+
+以下命令下载较早的同版本底包和工具供重建使用。构建输入必须是未打屏幕补丁的原始镜像。
 
 在 Linux x86_64 上准备 GitHub CLI、Bash、Python 3.13、Node.js、GCC、fakeroot、unzip 和 dpkg-deb。克隆仓库后在根目录执行。若已有本地 downloads 目录，可跳过下载。
 
@@ -38,9 +41,9 @@ bash mifi/cn036-radio/tests/run.sh
 bash mifi/cn036-radio/build.sh downloads/system-cn036-radio-imei.ubi
 ```
 
-构建脚本校验已发布的 0.3.6 镜像，重编译 ARM 后端和信号采集器，更新首页卡片、Radio 和串号工具，保留镜像内密钥，重新打包并通过 QEMU 检查启动。产物写入 `mifi/cn036-radio/dist/system-cn036-rebuilt.ubi`，打包时间和 UBI 标识可能改变哈希。请保留原始下载作为后续开发的输入。脚本在 dist 已存在时停止，避免覆盖已有产物。
+构建脚本校验已发布的 0.3.6 镜像，重编译 ARM 后端和信号采集器，更新首页卡片、Radio 和串号工具，应用本版默认口令，重新打包并通过 QEMU 检查启动。产物写入 `mifi/cn036-radio/dist/system-cn036-rebuilt.ubi`，打包时间和 UBI 标识可能改变哈希。请保留原始下载作为后续开发的输入。脚本在 dist 已存在时停止，避免覆盖已有产物。
 
-管理入口为 `/radio.html` 和 `/imeiwrite/`。Radio 管理密钥见私有附件 `radio.key`。管理界面仅建议通过可信本地网络使用。
+管理入口为 `/radio.html` 和 `/imeiwrite/`。旧 Release 中 radio.key 仅对应原始底包。管理界面仅建议通过可信本地网络使用。
 
 ## 本次刷机前的配置备份
 
