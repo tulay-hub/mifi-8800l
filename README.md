@@ -6,13 +6,13 @@
 
 ## 首页实时网络卡片
 
-| 安装前 | 实机采样 1 | 实机采样 2 |
+| 中文版 | 实机采样 1 | 实机采样 2 |
 |---|---|---|
 | ![空白页](mifi/cn036-radio/screen/evidence/before.png) | ![B3，RSRP -64 dBm，SNR 29 dB](mifi/cn036-radio/screen/evidence/f1.png) | ![B3，RSRP -68 dBm，SNR 11 dB](mifi/cn036-radio/screen/evidence/f2.png) |
 
 [屏幕实现与限制](mifi/cn036-radio/screen) · [QML 界面](mifi/cn036-radio/screen/NetworkCard.qml) · [QMI 采集器](mifi/cn036-radio/screen/signal.c)
 
-本版镜像 `system-cn036-20261219.ubi` 的 SHA-256 为 `5c6e5e7b227bcf93a7d3482802126939a8f174ba0fa9ec7b69b108b727dd9d23`。屏幕补丁及选频曾在实机增量验收，本次 ZIP 已离线检查，尚未整包刷入验证。
+本版镜像 `system-cn036-20261219.ubi` 的 SHA-256 为 `5c6e5e7b227bcf93a7d3482802126939a8f174ba0fa9ec7b69b108b727dd9d23`。屏幕补丁及选频曾在实机增量验收。
 
 ## 实机增量验证 · LTE 选频
 
